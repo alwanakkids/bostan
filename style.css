@@ -131,8 +131,8 @@ button { font-family: inherit; color: inherit; }
 .hero h1 { font-size: 30px; line-height: 1.25; margin: 0 0 8px; }
 .hero p { margin: 0 0 18px; color: #D9EFE4; font-size: 15px; max-width: 32ch; }
 .hero-art {
-  position: absolute; inset-inline-start: -6px; top: -10px;
-  display: flex; gap: 6px; opacity: .16; font-size: 58px; transform: rotate(-8deg);
+  position: absolute; inset-inline-start: -14px; bottom: -26px;
+  display: flex; gap: 2px; opacity: .12; font-size: 62px; transform: rotate(-10deg);
   pointer-events: none;
 }
 .herochips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -282,6 +282,7 @@ button { font-family: inherit; color: inherit; }
   transition: transform .12s ease, background .15s ease, border-color .15s ease;
 }
 .opt .emo { font-size: 34px; line-height: 1; }
+.opts.text .opt b { font-size: 21px; }
 .opt .shape { width: 42px; height: 42px; }
 .countopt { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; }
 .countopt .emo { font-size: 20px; }

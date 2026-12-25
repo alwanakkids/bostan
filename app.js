@@ -585,6 +585,7 @@
   function route() {
     const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
     run = null;
+    window.scrollTo(0, 0);
     if (!parts.length) { app.innerHTML = viewHome(); return; }
     if (parts[0] === "g") { app.innerHTML = viewGrade(parts[1]); return; }
     if (parts[0] === "s") { app.innerHTML = viewSubject(parts[1], parts[2]); return; }
