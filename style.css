@@ -271,19 +271,19 @@ button { font-family: inherit; color: inherit; }
 .vis .shape { width: 96px; height: 96px; }
 
 .opts { display: grid; gap: 10px; }
-.opts.emoji, .opts.shape { grid-template-columns: repeat(3, 1fr); }
+.opts.emoji, .opts.shape { grid-template-columns: repeat(2, 1fr); }
 .opts.count { grid-template-columns: repeat(2, 1fr); }
 .opt {
   display: flex; align-items: center; justify-content: center;
-  min-height: 62px; padding: 10px;
+  min-height: 68px; padding: 10px;
   border-radius: 18px; border: 2px solid var(--line); background: #fff;
   font-size: 19px; cursor: pointer;
   box-shadow: var(--shadow);
   transition: transform .12s ease, background .15s ease, border-color .15s ease;
 }
-.opt .emo { font-size: 34px; line-height: 1; }
+.opt .emo { font-size: 44px; line-height: 1; }
 .opts.text .opt b { font-size: 21px; }
-.opt .shape { width: 42px; height: 42px; }
+.opt .shape { width: 52px; height: 52px; }
 .countopt { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; }
 .countopt .emo { font-size: 20px; }
 .opt:active { transform: scale(.97); }
