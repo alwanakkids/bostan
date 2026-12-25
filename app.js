@@ -86,7 +86,7 @@
     };
 
     const cards = (lesson.cards || []).filter(c => c.e || c.shape);
-    const wordCards = cards.filter(c => c.w && c.e);
+    const wordCards = cards.filter(c => c.w && c.e && !c.n);
     const countCards = cards.filter(c => c.n);
     const shapeCards = cards.filter(c => c.shape);
     const siblings = subject.lessons.flatMap(l => l.cards || []);
@@ -96,6 +96,8 @@
     const shapePool = [];
     siblings.filter(c => c.shape).forEach(c => { if (!shapePool.some(p => p.t === c.w)) shapePool.push({ t: c.w, shape: c.shape, color: c.color }); });
     const letters = lesson.letter ? AR_LETTERS : (lesson.lang === "en" ? EN_LETTERS : null);
+    const maxN = countCards.length ? Math.max.apply(null, countCards.map(c => c.n)) : 10;
+    const NPOOL = NUMERALS.slice(0, Math.max(3, Math.min(10, maxN + 3)));
 
     /* أسئلة مكتوبة بإيدينا */
     (lesson.extras || []).forEach(x => {
@@ -107,31 +109,64 @@
     for (let round = 0; round < 26 && out.length < 100; round++) {
       /* الصورة ← الكلمة */
       wordCards.forEach(c => {
-        const opts = shuffle([{ t: c.w }].concat(sample(wordPool.filter(w => w !== c.w).map(w => ({ t: w })), 4, r)), r);
-        add({ t: lesson.lang === "en" ? "إيه ده بالإنجليزي؟" : "إيه اللي في الصورة؟", v: { kind: "emoji", e: c.e }, om: "text", opts, ai: opts.findIndex(o => o.t === c.w) });
+        const near = sample(wordCards.filter(x => x.w !== c.w).map(x => ({ t: x.w })), 4, r);
+        const far = sample(wordPool.filter(w => w !== c.w && !near.some(n => n.t === w)).map(w => ({ t: w })), 4 - near.length, r);
+        const opts = shuffle([{ t: c.w }].concat(near, far), r);
+        add({ t: lesson.prompt || (lesson.lang === "en" ? "إيه ده بالإنجليزي؟" : "إيه اللي في الصورة؟"), v: { kind: "emoji", e: c.e }, om: "text", opts, ai: opts.findIndex(o => o.t === c.w) });
       });
       /* الكلمة ← الصورة */
       wordCards.forEach(c => {
-        const opts = shuffle([{ t: c.w, e: c.e }].concat(sample(picPool.filter(p => p.t !== c.w), 4, r)), r);
+        const near = sample(wordCards.filter(x => x.w !== c.w).map(x => ({ t: x.w, e: x.e })), 4, r);
+        const far = sample(picPool.filter(p => p.t !== c.w && !near.some(n => n.t === p.t)), 4 - near.length, r);
+        const opts = shuffle([{ t: c.w, e: c.e }].concat(near, far), r);
         add({ t: "اختار الصورة اللي اسمها «" + c.w + "»", v: null, om: "emoji", opts, ai: opts.findIndex(o => o.t === c.w) });
       });
       /* الحرف الأول */
       if (letters) wordCards.forEach(c => {
         const good = firstLetter(c.w);
-        const opts = shuffle([{ t: good }].concat(sample(letters.filter(l => l !== good).map(l => ({ t: l })), 4, r)), r);
+        const nearL = uniq(wordCards.map(x => firstLetter(x.w)).filter(l => l !== good)).map(l => ({ t: l }));
+        const opts = shuffle([{ t: good }].concat(sample(nearL, 3, r), sample(letters.filter(l => l !== good && !nearL.some(n => n.t === l)).map(l => ({ t: l })), 4 - Math.min(3, nearL.length), r)), r);
         add({ t: "كلمة «" + c.w + "» بتبدأ بحرف إيه؟", v: { kind: "word", t: c.w }, om: "text", opts, ai: opts.findIndex(o => o.t === good) });
       });
       /* العدّ */
       countCards.forEach(c => {
         const good = NUMERALS[c.n - 1];
-        const opts = shuffle([{ t: good }].concat(sample(NUMERALS.filter(x => x !== good).map(x => ({ t: x })), 4, r)), r);
+        const opts = shuffle([{ t: good }].concat(sample(NPOOL.filter(x => x !== good).map(x => ({ t: x })), 4, r)), r);
         add({ t: "كام حاجة في الصورة؟", v: { kind: "count", e: c.e, n: c.n }, om: "text", opts, ai: opts.findIndex(o => o.t === good) });
       });
       countCards.forEach(c => {
         const good = NUMERALS[c.n - 1];
-        const opts = shuffle([{ t: good, e: c.e, n: c.n }].concat(sample(countCards.filter(x => x !== c).map(x => ({ t: NUMERALS[x.n - 1], e: x.e, n: x.n })), 4, r)), r);
+        const pool = [];
+        countCards.filter(x => x !== c).forEach(x => pool.push({ t: NUMERALS[x.n - 1], e: x.e, n: x.n }));
+        NPOOL.forEach(x => { if (x !== good && !pool.some(p => p.t === x)) pool.push({ t: x, e: c.e, n: NUMERALS.indexOf(x) + 1 }); });
+        const opts = shuffle([{ t: good, e: c.e, n: c.n }].concat(sample(pool, 4, r)), r);
         add({ t: "اختار الصورة اللي فيها " + good + " حاجة", v: { kind: "num", t: good }, om: "count", opts, ai: opts.findIndex(o => o.t === good) });
       });
+      /* أسئلة أرقام: اللي بعد واللي قبل والأكبر */
+      countCards.forEach(c => {
+        const good = NUMERALS[c.n - 1];
+        const after = NUMERALS[c.n];
+        const before = NUMERALS[c.n - 2];
+        const others = sample(NPOOL.filter(x => x !== good && x !== after && x !== before).map(x => ({ t: x })), 6, r);
+        if (after) {
+          const opts = shuffle([{ t: after }].concat(sample(NPOOL.filter(x => x !== after).map(x => ({ t: x })), 4, r)), r);
+          add({ t: "إيه الرقم اللي بعد " + good + "؟", v: { kind: "num", t: good }, om: "text", opts, ai: opts.findIndex(o => o.t === after) });
+          const o2 = shuffle([{ t: after }].concat(sample(NPOOL.filter(x => x !== after).map(x => ({ t: x })), 4, r)), r);
+          add({ t: good + " وزود واحد يبقى كام؟", v: null, om: "text", opts: o2, ai: o2.findIndex(o => o.t === after) });
+        }
+        if (before) {
+          const opts = shuffle([{ t: before }].concat(sample(NPOOL.filter(x => x !== before).map(x => ({ t: x })), 4, r)), r);
+          add({ t: "إيه الرقم اللي قبل " + good + "؟", v: { kind: "num", t: good }, om: "text", opts, ai: opts.findIndex(o => o.t === before) });
+        }
+        const rival = others[0] && others[0].t;
+        if (rival) {
+          const bigger = NUMERALS.indexOf(good) > NUMERALS.indexOf(rival) ? good : rival;
+          const rest = sample(NUMERALS.filter(x => x !== good && x !== rival).map(x => ({ t: x })), 3, r);
+          const opts = shuffle([{ t: bigger }, { t: bigger === good ? rival : good }].concat(rest), r);
+          add({ t: "إيه الرقم الأكبر: " + good + " ولا " + rival + "؟", v: null, om: "text", opts, ai: opts.findIndex(o => o.t === bigger) });
+        }
+      });
+
       /* الأشكال */
       shapeCards.forEach(c => {
         const opts = shuffle([{ t: c.w }].concat(sample(shapePool.filter(s => s.t !== c.w).map(s => ({ t: s.t })), 4, r)), r);
@@ -145,7 +180,16 @@
 
     const ordered = shuffle(out, rng(hashStr(lesson.id + "|levels")));
     const levels = [];
-    for (let i = 0; i < ordered.length; i += 10) levels.push(ordered.slice(i, i + 10));
+    for (let i = 0; i < 10; i++) levels.push([]);
+    ordered.forEach(q => {
+      const sig = q.t + "|" + JSON.stringify(q.v || null);
+      let slot = levels.find(l => l.length < 10 && !l.some(x => x.__sig === sig));
+      if (!slot) slot = levels.find(l => l.length < 10);
+      if (!slot) return;
+      q.__sig = sig;
+      slot.push(q);
+    });
+    levels.forEach(l => l.forEach(q => { delete q.__sig; }));
     const res = { levels, total: ordered.length };
     pools.set(lesson.id, res);
     return res;
@@ -202,7 +246,7 @@
 
   function header(back) {
     return '<header class="topbar">' +
-      (back ? '<a class="iconbtn" href="' + back + '" aria-label="رجوع">‹</a>' : '<span class="brandmark" aria-hidden="true">🌿</span>') +
+      (back ? '<a class="iconbtn" href="' + back + '" aria-label="رجوع">›</a>' : '<span class="brandmark" aria-hidden="true">🌿</span>') +
       '<a class="brand" href="#/">بستان</a>' +
       '<div class="topright">' +
         '<span class="pill pts" title="نقطك">⭐ <b id="pts">' + ar(S.pts) + "</b></span>" +
