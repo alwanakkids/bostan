@@ -260,7 +260,6 @@
     const p = gradeProgress(kg);
     let html = header("");
     html += '<section class="hero">' +
-      '<div class="hero-art" aria-hidden="true"><span>⭐</span><span>📚</span><span>🎈</span></div>' +
       '<h1>اتعلّم، العب،<br>واجمع ملصقات</h1>' +
       '<p>دروس بالصور، وأسئلة بعد كل درس، وملصق بتاخده لما تخلص.</p>' +
       '<a class="btn big" href="#/g/kg1">ابدأ من كي جي ١</a>' +
